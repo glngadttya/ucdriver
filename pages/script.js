@@ -124,11 +124,17 @@ function renderResult(data) {
         const kind = mediaKind(file);
         const actionLabel = kind === 'video' ? 'Tonton' : kind === 'file' ? 'Buka' : 'Lihat';
         const action = file.url
-            ? `<span class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 sm:w-auto sm:shrink-0">
-                  ${PLAY_ICON}
-                  ${actionLabel}
-               </span>`
-            : `<span class="text-center text-xs font-medium text-slate-400 sm:w-24">Link tidak tersedia</span>`;
+            ? `<span class="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:hidden">Aksi</span>
+                  <span class="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20">
+                      ${PLAY_ICON}
+                      ${actionLabel}
+                  </span>
+              </span>`
+            : `<span class="flex w-full flex-col items-stretch gap-1 sm:w-24 sm:items-end">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:hidden">Aksi</span>
+                  <span class="text-center text-xs font-medium text-slate-400">Link tidak tersedia</span>
+              </span>`;
 
         return `
             <button type="button" data-preview="${i}" class="flex w-full flex-col gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:flex-row sm:items-center">
@@ -141,8 +147,10 @@ function renderResult(data) {
                         <span class="block truncate text-sm font-bold text-slate-800">${name}</span>
                         ${subPath}
                         <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                            <span class="text-slate-400">Ukuran</span>
                             <span class="font-semibold text-slate-700">${escapeHtml(file.sizeText || formatSize(file.size))}</span>
                             <span class="text-slate-300">•</span>
+                            <span class="text-slate-400">Tipe</span>
                             <span class="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">${escapeHtml(formatBadge(file.format))}</span>
                         </span>
                     </span>
@@ -191,9 +199,14 @@ function openViewer(file) {
 
     if (kind === 'video') {
         viewerStage.innerHTML = `
-            <video controls playsinline preload="metadata"${poster} class="max-h-[70vh] w-full rounded-xl bg-black">
-                <source src="${src}" type="${escapeHtml(file.format || 'video/mp4')}" />
-            </video>`;
+            <div class="relative w-full">
+                <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="max-h-[70vh] w-full rounded-xl bg-black"></video>
+                <button id="viewer-play" type="button" class="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/35">
+                    <span class="grid h-16 w-16 place-items-center rounded-full bg-white/95 text-brand-600 shadow-xl">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="ml-1 h-7 w-7"><path d="M8 5v14l11-7z" /></svg>
+                    </span>
+                </button>
+            </div>`;
     } else if (kind === 'image') {
         viewerStage.innerHTML = `
             <img src="${src}" alt="${escapeHtml(file.name)}" class="max-h-[70vh] max-w-full rounded-xl object-contain" />`;
@@ -204,9 +217,7 @@ function openViewer(file) {
         viewerStage.innerHTML = `
             <div class="flex w-full max-w-md flex-col items-center">
                 ${art}
-                <audio controls preload="metadata" class="w-full">
-                    <source src="${src}" type="${escapeHtml(file.format || 'audio/mpeg')}" />
-                </audio>
+                <audio id="viewer-audio" controls preload="auto" src="${src}" class="w-full"></audio>
             </div>`;
     } else {
         viewerStage.innerHTML = `
@@ -222,8 +233,34 @@ function openViewer(file) {
     document.body.classList.add('overflow-hidden');
     viewerClose.focus();
 
-    const media = viewerStage.querySelector('video, audio');
-    if (media && media.play) media.play().catch(() => {});
+    const media = kind === 'video'
+        ? $('viewer-video')
+        : kind === 'audio' ? $('viewer-audio') : null;
+
+    if (media) {
+        const playOverlay = kind === 'video' ? $('viewer-play') : null;
+        const tryPlay = () => {
+            const attempt = media.play();
+            if (attempt && typeof attempt.then === 'function') {
+                attempt.then(() => {
+                    if (playOverlay) playOverlay.classList.add('hidden');
+                }).catch(() => {
+                    if (playOverlay) playOverlay.classList.remove('hidden');
+                });
+            } else if (playOverlay) {
+                playOverlay.classList.add('hidden');
+            }
+        };
+        if (playOverlay) {
+            playOverlay.addEventListener('click', tryPlay);
+            media.addEventListener('playing', () => playOverlay.classList.add('hidden'));
+            media.addEventListener('pause', () => {
+                if (!media.ended) playOverlay.classList.remove('hidden');
+            });
+        }
+        media.load?.();
+        tryPlay();
+    }
 }
 
 function closeViewer() {
