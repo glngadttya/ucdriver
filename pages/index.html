@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UCDrive Downloader — Docly Style</title>
+    <meta name="description" content="Tempel link share UC Drive, lalu lihat daftar file dan link downloadnya. Express CommonJS, siap deploy ke Vercel." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .docly-fade { animation: fadeUp .35s ease-out both; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased">
+
+    <!-- Mobile top bar -->
+    <header class="flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:hidden">
+        <button id="mobile-menu-btn" type="button" aria-label="Buka menu" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+        </button>
+        <div class="flex items-center gap-2">
+            <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-white">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8" />
+                </svg>
+            </span>
+            <span class="text-sm font-bold">UCDrive Downloader</span>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-[280px] -translate-x-full border-r border-slate-200 bg-white transition-transform duration-300 lg:translate-x-0">
+        <div class="flex h-16 items-center gap-3 border-b border-slate-200 px-6">
+            <div class="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-600/30">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8" />
+                </svg>
+            </div>
+            <div>
+                <p class="text-sm font-bold leading-tight text-slate-900">UCDrive</p>
+                <p class="text-xs leading-tight text-slate-400">Downloader</p>
+            </div>
+            <span class="ml-auto rounded-full bg-brand-50 px-2 py-1 text-[10px] font-semibold text-brand-700">v1.0</span>
+        </div>
+
+        <nav class="h-[calc(100%-4rem)] overflow-y-auto px-4 py-6">
+            <p class="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Getting started</p>
+            <div class="mt-3 space-y-1">
+                <a href="#top" class="flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2V10Z" /></svg>
+                    Overview
+                </a>
+                <a href="#form" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
+                    Scrape link
+                </a>
+                <a href="#result" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+                    Hasil
+                </a>
+                <a href="#examples" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" /></svg>
+                    Contoh
+                </a>
+            </div>
+
+            <div class="my-6 border-t border-slate-100"></div>
+
+            <p class="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resources</p>
+            <div class="mt-3 space-y-1">
+                <a href="/api/health" target="_blank" rel="noopener" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                    API health
+                    <span class="ml-auto rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600">GET</span>
+                </a>
+                <div class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></svg>
+                    Express + Vercel
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- Main -->
+    <div id="top" class="lg:pl-[280px]">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+            <div class="flex items-center gap-2 text-sm">
+                <span class="text-slate-400">Docs</span>
+                <span class="text-slate-300">/</span>
+                <span class="font-semibold text-slate-800">UCDrive Downloader</span>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <span class="hidden rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-500 sm:inline-flex">CommonJS · Serverless ready</span>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+            <div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_230px]">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">Utility</p>
+                    <h1 class="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">UCDrive Downloader</h1>
+                    <p class="mt-3 max-w-2xl text-[15px] leading-7 text-slate-600">
+                        Tempel link share UC Drive, lalu application akan menampilkan daftar file, ukuran, dan link downloadnya.
+                        Link yang berupa folder otomatis dibuka isinya sampai ke file terakhir.
+                    </p>
+
+                    <div class="mt-6 flex flex-wrap gap-2">
+                        <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">Tanpa login</span>
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Endpoint JSON</span>
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Tailwind UI</span>
+                    </div>
+
+                    <!-- Form -->
+                    <section id="form" class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+                        <div class="flex items-start gap-3">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
+                            </span>
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Scrape link UC Drive</h2>
+                                <p class="mt-1 text-sm text-slate-500">Isi URL share dan password jika diperlukan.</p>
+                            </div>
+                        </div>
+
+                        <form id="ucd-form" class="mt-6 space-y-5">
+                            <div>
+                                <label for="link-input" class="block text-sm font-semibold text-slate-700">Link share</label>
+                                <div class="relative mt-2">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
+                                    </div>
+                                    <input id="link-input" name="url" type="url" required autocomplete="off"
+                                        placeholder="https://uc-share.com/s/....?la=id"
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="pass-input" class="block text-sm font-semibold text-slate-700">
+                                    Password <span class="text-xs font-normal text-slate-400">(opsional)</span>
+                                </label>
+                                <input id="pass-input" name="passcode" type="text" autocomplete="off" placeholder="contoh: 1234"
+                                    class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10" />
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button id="submit-btn" type="submit"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m13 3-8 12h6l-1 6 8-12h-6l1-6Z" /></svg>
+                                    <span id="submit-label">Scrape sekarang</span>
+                                </button>
+                                <span class="text-xs text-slate-400"> atau tekan Enter </span>
+                            </div>
+                        </form>
+
+                        <div id="alert-box" role="alert" class="mt-5 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
+
+                        <div id="loading-state" class="mt-6 hidden items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-4 text-sm text-brand-700">
+                            <span class="h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-600"></span>
+                            Menghubungi UC Drive dan mengumpulkan link…
+                        </div>
+                    </section>
+
+                    <!-- Result -->
+                    <section id="result" class="mt-6 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm docly-fade">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-600">Hasil scrape</p>
+                                <h2 id="result-title" class="mt-0.5 truncate text-lg font-bold text-slate-900">-</h2>
+                                <p id="result-meta" class="mt-1 text-xs text-slate-500">-</p>
+                            </div>
+                            <button id="copy-all-btn" type="button"
+                                class="hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-brand-300 hover:text-brand-700">
+                                Salin semua link
+                            </button>
+                        </div>
+                        <div id="result-body" class="overflow-x-auto"></div>
+                    </section>
+
+                    <!-- Examples -->
+                    <section id="examples" class="mt-8">
+                        <div class="mb-3 flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-800">Contoh link</h2>
+                            <span class="text-xs text-slate-400">klik untuk mengisi form</span>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <button type="button" data-example="https://uc-share.com/s/3d8f4daef9e44?la=id"
+                                class="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand-300 hover:shadow-sm">
+                                <p class="text-xs font-semibold text-brand-600">Share file</p>
+                                <p class="mt-1 truncate text-sm text-slate-700">3d8f4daef9e44</p>
+                                <p class="mt-1 text-xs text-slate-400">21 file · langsung</p>
+                            </button>
+                            <button type="button" data-example="https://uc-share.com/s/f548973d6b304?la=id"
+                                class="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand-300 hover:shadow-sm">
+                                <p class="text-xs font-semibold text-brand-600">Share folder</p>
+                                <p class="mt-1 truncate text-sm text-slate-700">f548973d6b304</p>
+                                <p class="mt-1 text-xs text-slate-400">5 file · di dalam folder</p>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right rail -->
+                <aside class="hidden xl:block">
+                    <div class="sticky top-24 space-y-4">
+                        <div class="rounded-xl border border-slate-200 bg-white p-4">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">On this page</p>
+                            <div class="mt-3 space-y-2 text-sm">
+                                <a href="#form" class="block text-slate-600 hover:text-brand-600">Form scrape</a>
+                                <a href="#result" class="block text-slate-600 hover:text-brand-600">Tabel hasil</a>
+                                <a href="#examples" class="block text-slate-600 hover:text-brand-600">Contoh link</a>
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-brand-600 p-4 text-white shadow-lg shadow-brand-600/25">
+                            <p class="text-sm font-semibold">Catatan</p>
+                            <p class="mt-1 text-xs leading-5 text-brand-100">
+                                Folder di dalam share dibuka otomatis. Nama file pada tabel memakai path relatif agar mudah dibedakan.
+                            </p>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-5 text-slate-500">
+                            <p class="font-semibold text-slate-700">Endpoint</p>
+                            <code class="mt-2 block rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-brand-700">POST /api/ucd</code>
+                            <code class="mt-1 block rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-brand-700">GET /api/health</code>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <script src="/script.js" defer></script>
+</body>
+</html>
