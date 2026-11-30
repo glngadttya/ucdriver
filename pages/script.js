@@ -15,8 +15,16 @@ const resultTitle = $('result-title');
 const resultMeta = $('result-meta');
 const resultBody = $('result-body');
 const copyAllBtn = $('copy-all-btn');
+const viewerModal = $('viewer-modal');
+const viewerStage = $('viewer-stage');
+const viewerTitle = $('viewer-title');
+const viewerMeta = $('viewer-meta');
+const viewerClose = $('viewer-close');
+const viewerCopy = $('viewer-copy');
+const viewerDownload = $('viewer-download');
 
 let currentUrls = [];
+let currentFiles = [];
 
 const ALERT_STYLES = {
     error: 'border-red-200 bg-red-50 text-red-700',
@@ -33,6 +41,9 @@ const DOWNLOAD_ICON = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
     </svg>`;
+
+const PLAY_ICON = `
+    <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M8 5v14l11-7z" /></svg>`;
 
 function formatSize(bytes) {
     const n = Number(bytes);
@@ -69,7 +80,7 @@ function hideAlert() {
 
 function setLoading(loading) {
     submitBtn.disabled = loading;
-    submitLabel.textContent = loading ? 'Mengecek…' : 'Cek & Download';
+    submitLabel.textContent = loading ? 'Mencari file…' : 'Download';
     loadingState.classList.toggle('hidden', !loading);
     loadingState.classList.toggle('flex', loading);
 }
@@ -80,6 +91,15 @@ function formatBadge(format) {
     return value.split('/').pop().toUpperCase();
 }
 
+function mediaKind(file) {
+    const ext = String(file.baseName || file.name || '').split('.').pop().toLowerCase();
+    const format = String(file.format || '').toLowerCase();
+    if (format.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) return 'image';
+    if (format.startsWith('video/') || ['mp4', '3gp', 'webm', 'mov', 'm4v'].includes(ext)) return 'video';
+    if (format.startsWith('audio/') || ['mp3', 'm4a', 'aac', 'ogg', 'wav', 'opus'].includes(ext)) return 'audio';
+    return 'file';
+}
+
 function renderResult(data) {
     resultTitle.textContent = data.title || data.pwdId || 'File ditemukan';
 
@@ -88,45 +108,47 @@ function renderResult(data) {
     if (data.passcodeUsed) meta.push('dengan password');
     resultMeta.textContent = meta.join(' · ');
 
-    currentUrls = (data.files || []).filter((file) => file.url).map((file) => file.url);
+    currentFiles = data.files || [];
+    currentUrls = currentFiles.filter((file) => file.url).map((file) => file.url);
     copyAllBtn.classList.toggle('hidden', currentUrls.length === 0);
 
-    resultBody.innerHTML = (data.files || []).map((file) => {
+    resultBody.innerHTML = currentFiles.map((file, i) => {
         const name = escapeHtml(file.baseName || file.name);
         const subPath = file.baseName && file.baseName !== file.name
-            ? `<p class="mt-0.5 truncate text-xs text-slate-400">${escapeHtml(file.name)}</p>`
+            ? `<span class="block truncate text-xs text-slate-400">${escapeHtml(file.name)}</span>`
             : '';
         const thumb = file.thumbnail
             ? `<img data-thumb src="${escapeHtml(file.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer"
                   class="absolute inset-0 h-full w-full object-cover" />`
             : '';
+        const kind = mediaKind(file);
+        const actionLabel = kind === 'video' ? 'Tonton' : kind === 'file' ? 'Buka' : 'Lihat';
         const action = file.url
-            ? `<a href="${escapeHtml(file.url)}" target="_blank" rel="noopener noreferrer"
-                  class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 active:scale-[.98] sm:w-auto sm:shrink-0">
-                  ${DOWNLOAD_ICON}
-                  Download
-               </a>`
+            ? `<span class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 sm:w-auto sm:shrink-0">
+                  ${PLAY_ICON}
+                  ${actionLabel}
+               </span>`
             : `<span class="text-center text-xs font-medium text-slate-400 sm:w-24">Link tidak tersedia</span>`;
 
         return `
-            <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div class="flex min-w-0 flex-1 items-start gap-3">
-                    <div class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
-                        <div class="absolute inset-0 grid place-items-center text-brand-500">${FILE_ICON}</div>
+            <button type="button" data-preview="${i}" class="flex w-full flex-col gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:flex-row sm:items-center">
+                <span class="flex min-w-0 flex-1 items-start gap-3">
+                    <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
+                        <span class="absolute inset-0 grid place-items-center text-brand-500">${FILE_ICON}</span>
                         ${thumb}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-bold text-slate-800">${name}</p>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate text-sm font-bold text-slate-800">${name}</span>
                         ${subPath}
-                        <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                        <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                             <span class="font-semibold text-slate-700">${escapeHtml(file.sizeText || formatSize(file.size))}</span>
                             <span class="text-slate-300">•</span>
                             <span class="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">${escapeHtml(formatBadge(file.format))}</span>
-                        </p>
-                    </div>
-                </div>
+                        </span>
+                    </span>
+                </span>
                 ${action}
-            </div>`;
+            </button>`;
     }).join('');
 
     resultBody.querySelectorAll('img[data-thumb]').forEach((img) => {
@@ -152,11 +174,105 @@ async function copyText(text) {
     textarea.remove();
 }
 
+function openViewer(file) {
+    if (!file?.url) {
+        showAlert('Link file ini tidak tersedia.', 'info');
+        return;
+    }
+
+    const kind = mediaKind(file);
+    viewerTitle.textContent = file.baseName || file.name;
+    viewerMeta.textContent = `${formatBadge(file.format)} · ${file.sizeText || formatSize(file.size)}`;
+    viewerDownload.href = file.url;
+    viewerDownload.setAttribute('download', file.baseName || file.name);
+
+    const src = escapeHtml(file.url);
+    const poster = file.thumbnail ? ` poster="${escapeHtml(file.thumbnail)}"` : '';
+
+    if (kind === 'video') {
+        viewerStage.innerHTML = `
+            <video controls playsinline preload="metadata"${poster} class="max-h-[70vh] w-full rounded-xl bg-black">
+                <source src="${src}" type="${escapeHtml(file.format || 'video/mp4')}" />
+            </video>`;
+    } else if (kind === 'image') {
+        viewerStage.innerHTML = `
+            <img src="${src}" alt="${escapeHtml(file.name)}" class="max-h-[70vh] max-w-full rounded-xl object-contain" />`;
+    } else if (kind === 'audio') {
+        const art = file.thumbnail
+            ? `<img src="${escapeHtml(file.thumbnail)}" alt="" class="mb-4 h-28 w-28 rounded-2xl object-cover shadow-lg" />`
+            : '';
+        viewerStage.innerHTML = `
+            <div class="flex w-full max-w-md flex-col items-center">
+                ${art}
+                <audio controls preload="metadata" class="w-full">
+                    <source src="${src}" type="${escapeHtml(file.format || 'audio/mpeg')}" />
+                </audio>
+            </div>`;
+    } else {
+        viewerStage.innerHTML = `
+            <div class="px-6 text-center">
+                <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-brand-300">${FILE_ICON}</div>
+                <p class="mt-4 text-sm font-bold text-white">${escapeHtml(file.baseName || file.name)}</p>
+                <p class="mt-1 text-xs text-slate-400">Tidak bisa dipreview di browser. Silakan download.</p>
+            </div>`;
+    }
+
+    viewerModal.classList.remove('hidden');
+    viewerModal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+    viewerClose.focus();
+
+    const media = viewerStage.querySelector('video, audio');
+    if (media && media.play) media.play().catch(() => {});
+}
+
+function closeViewer() {
+    viewerStage.querySelectorAll('video, audio').forEach((el) => {
+        try {
+            el.pause();
+            el.removeAttribute('src');
+            el.load?.();
+        } catch {}
+    });
+    viewerStage.innerHTML = '';
+    viewerModal.classList.add('hidden');
+    viewerModal.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
+}
+
+resultBody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-preview]');
+    if (!button) return;
+    const file = currentFiles[Number(button.dataset.preview)];
+    if (file) openViewer(file);
+});
+
+viewerClose.addEventListener('click', closeViewer);
+viewerModal.addEventListener('click', (event) => {
+    if (event.target === viewerModal) closeViewer();
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !viewerModal.classList.contains('hidden')) closeViewer();
+});
+viewerCopy.addEventListener('click', async () => {
+    const href = viewerDownload.getAttribute('href');
+    if (!href || href === '#') return;
+    try {
+        await copyText(href);
+        viewerCopy.textContent = 'Tersalin ✓';
+        setTimeout(() => { viewerCopy.textContent = 'Salin link'; }, 1500);
+    } catch {
+        viewerCopy.textContent = 'Gagal';
+        setTimeout(() => { viewerCopy.textContent = 'Salin link'; }, 1500);
+    }
+});
+
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideAlert();
     resultCard.classList.add('hidden');
     currentUrls = [];
+    currentFiles = [];
 
     const url = linkInput.value.trim();
     const passcode = passInput.value.trim();
