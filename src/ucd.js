@@ -240,6 +240,7 @@ async function scrapeShare(input, passcode = '') {
         size: file.size,
         sizeText: formatSize(file.size),
         format: file.format || 'application/octet-stream',
+        thumbnail: file.raw?.thumbnail || file.raw?.big_thumbnail || '',
         url: urls.get(file.fid) || null
     }));
     const totalSize = items.reduce((sum, file) => sum + file.size, 0);
