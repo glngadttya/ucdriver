@@ -15,13 +15,6 @@ const resultTitle = $('result-title');
 const resultMeta = $('result-meta');
 const resultBody = $('result-body');
 const copyAllBtn = $('copy-all-btn');
-const viewerModal = $('viewer-modal');
-const viewerStage = $('viewer-stage');
-const viewerTitle = $('viewer-title');
-const viewerMeta = $('viewer-meta');
-const viewerClose = $('viewer-close');
-const viewerCopy = $('viewer-copy');
-const viewerDownload = $('viewer-download');
 
 let currentUrls = [];
 let currentFiles = [];
@@ -119,8 +112,16 @@ function renderResult(data) {
                   class="absolute inset-0 h-full w-full object-cover" />`
             : '';
 
+        const downloadAction = file.url
+            ? `<a href="${escapeHtml(file.url)}" download="${escapeHtml(file.baseName || file.name)}" target="_blank" rel="noopener"
+                  data-download title="Download" aria-label="Download ${escapeHtml(file.baseName || file.name)}"
+                  class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-brand-300 hover:text-brand-600 sm:h-9 sm:w-9">
+                  ${DOWNLOAD_ICON}
+               </a>`
+            : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-100 bg-slate-50 text-slate-300 sm:h-9 sm:w-9" title="Link tidak tersedia">${DOWNLOAD_ICON}</span>`;
+
         return `
-            <button type="button" data-preview="${i}" class="flex w-full flex-col gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:flex-row sm:items-center">
+            <div role="button" tabindex="0" data-preview="${i}" class="flex w-full cursor-pointer flex-col gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:flex-row sm:items-center">
                 <span class="flex min-w-0 flex-1 items-start gap-3">
                     <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
                         <span class="absolute inset-0 grid place-items-center text-brand-500">${FILE_ICON}</span>
@@ -138,7 +139,8 @@ function renderResult(data) {
                         </span>
                     </span>
                 </span>
-            </button>`;
+                ${downloadAction}
+            </div>`;
     }).join('');
 
     resultBody.querySelectorAll('img[data-thumb]').forEach((img) => {
@@ -164,103 +166,117 @@ async function copyText(text) {
     textarea.remove();
 }
 
-function openViewer(file) {
+function openMedia(file) {
     if (!file?.url) {
         showAlert('Link file ini tidak tersedia.', 'info');
         return;
     }
 
     const kind = mediaKind(file);
-    viewerTitle.textContent = file.baseName || file.name;
-    viewerMeta.textContent = `${formatBadge(file.format)} · ${file.sizeText || formatSize(file.size)}`;
-    viewerDownload.href = file.url;
-    viewerDownload.setAttribute('download', file.baseName || file.name);
 
-    const src = escapeHtml(file.url);
-    const poster = file.thumbnail ? ` poster="${escapeHtml(file.thumbnail)}"` : '';
+    if (kind === 'file') {
+        const link = document.createElement('a');
+        link.href = file.url;
+        link.download = file.baseName || file.name;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+    }
+
+    if (kind === 'audio') {
+        const audio = document.createElement('audio');
+        audio.src = file.url;
+        audio.preload = 'auto';
+        document.body.appendChild(audio);
+        audio.play().catch(() => {});
+        audio.addEventListener('ended', () => {
+            try {
+                audio.pause();
+                audio.removeAttribute('src');
+                audio.load?.();
+            } catch {}
+            audio.remove();
+        }, { once: true });
+        return;
+    }
+
+    const el = document.createElement(kind === 'image' ? 'img' : 'video');
+    el.src = file.url;
+    el.className = 'fixed inset-0 z-[9999] h-screen h-[100dvh] w-screen bg-black object-contain';
 
     if (kind === 'video') {
-        viewerStage.innerHTML = `
-            <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="h-full w-full object-contain"></video>`;
-    } else if (kind === 'image') {
-        viewerStage.innerHTML = `
-            <img src="${src}" alt="${escapeHtml(file.name)}" class="h-full w-full object-contain" />`;
-    } else if (kind === 'audio') {
-        const art = file.thumbnail
-            ? `<img src="${escapeHtml(file.thumbnail)}" alt="" class="mb-4 h-28 w-28 rounded-2xl object-cover shadow-lg" />`
-            : '';
-        viewerStage.innerHTML = `
-            <div class="flex w-full max-w-md flex-col items-center">
-                ${art}
-                <audio id="viewer-audio" controls preload="auto" src="${src}" class="w-full"></audio>
-            </div>`;
+        el.controls = true;
+        el.playsInline = true;
+        el.autoplay = true;
+        el.poster = file.thumbnail || '';
     } else {
-        viewerStage.innerHTML = `
-            <div class="px-6 text-center">
-                <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-brand-300">${FILE_ICON}</div>
-                <p class="mt-4 text-sm font-bold text-white">${escapeHtml(file.baseName || file.name)}</p>
-                <p class="mt-1 text-xs text-slate-400">Tidak bisa dipreview di browser. Silakan download.</p>
-            </div>`;
+        el.alt = file.name || '';
+        el.title = 'Klik untuk menutup';
+        el.style.cursor = 'zoom-out';
     }
 
-    viewerModal.classList.remove('hidden');
-    viewerModal.classList.add('flex');
+    document.body.appendChild(el);
     document.body.classList.add('overflow-hidden');
-    viewerClose.focus();
-    if (viewerModal.requestFullscreen) viewerModal.requestFullscreen().catch(() => {});
 
-    const media = kind === 'video'
-        ? $('viewer-video')
-        : kind === 'audio' ? $('viewer-audio') : null;
+    let cleaned = false;
+    const onFullscreenChange = () => {
+        if (!document.fullscreenElement) cleanup();
+    };
+    const onImageClick = () => cleanup();
 
-    if (media) {
-        media.load?.();
-        media.play().catch(() => {});
-    }
-}
-
-function closeViewer() {
-    viewerStage.querySelectorAll('video, audio').forEach((el) => {
+    const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
         try {
-            el.pause();
-            el.removeAttribute('src');
-            el.load?.();
+            if (kind !== 'image') {
+                el.pause();
+                el.removeAttribute('src');
+                el.load?.();
+            }
         } catch {}
-    });
-    viewerStage.innerHTML = '';
-    if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+        el.remove();
+        document.body.classList.remove('overflow-hidden');
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+        el.removeEventListener('ended', cleanup);
+        el.removeEventListener('webkitendfullscreen', cleanup);
+        el.removeEventListener('click', onImageClick);
+    };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    el.addEventListener('ended', cleanup);
+    el.addEventListener('webkitendfullscreen', cleanup);
+    if (kind === 'image') el.addEventListener('click', onImageClick);
+
+    if (kind === 'video') {
+        const attempt = el.play();
+        if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
     }
-    viewerModal.classList.add('hidden');
-    viewerModal.classList.remove('flex');
-    document.body.classList.remove('overflow-hidden');
+
+    if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+    } else if (kind === 'video' && el.webkitEnterFullscreen) {
+        try { el.webkitEnterFullscreen(); } catch {}
+    }
 }
 
 resultBody.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-preview]');
-    if (!button) return;
-    const file = currentFiles[Number(button.dataset.preview)];
-    if (file) openViewer(file);
+    if (event.target.closest('[data-download]')) return;
+    const row = event.target.closest('[data-preview]');
+    if (!row) return;
+    const file = currentFiles[Number(row.dataset.preview)];
+    if (file) openMedia(file);
 });
 
-viewerClose.addEventListener('click', closeViewer);
-viewerModal.addEventListener('click', (event) => {
-    if (event.target === viewerModal) closeViewer();
-});
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !viewerModal.classList.contains('hidden')) closeViewer();
-});
-viewerCopy.addEventListener('click', async () => {
-    const href = viewerDownload.getAttribute('href');
-    if (!href || href === '#') return;
-    try {
-        await copyText(href);
-        viewerCopy.textContent = 'Tersalin ✓';
-        setTimeout(() => { viewerCopy.textContent = 'Salin link'; }, 1500);
-    } catch {
-        viewerCopy.textContent = 'Gagal';
-        setTimeout(() => { viewerCopy.textContent = 'Salin link'; }, 1500);
-    }
+resultBody.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const row = event.target.closest?.('[data-preview]');
+    if (!row || event.target.closest('[data-download]')) return;
+    event.preventDefault();
+    const file = currentFiles[Number(row.dataset.preview)];
+    if (file) openMedia(file);
 });
 
 form.addEventListener('submit', async (event) => {
