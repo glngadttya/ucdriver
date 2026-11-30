@@ -168,44 +168,39 @@
         </footer>
     </main>
 
-    <!-- Pemutar media -->
+    <!-- Pemutar media: full screen, tanpa halaman di belakang -->
     <div id="viewer-modal" role="dialog" aria-modal="true" aria-labelledby="viewer-title"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6">
-        <div class="w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-2xl">
-            <div class="flex items-start gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-                <div class="min-w-0 flex-1">
-                    <p class="text-[11px] font-bold uppercase tracking-widest text-brand-300">Sedang diputar</p>
-                    <h3 id="viewer-title" class="mt-0.5 truncate text-sm font-bold text-white sm:text-base">-</h3>
-                    <p id="viewer-meta" class="mt-0.5 text-xs text-slate-400">-</p>
-                </div>
-                <button id="viewer-close" type="button" aria-label="Tutup preview"
-                    class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-slate-300 transition hover:bg-white/20 hover:text-white active:scale-95">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5">
-                        <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                </button>
+        class="fixed inset-0 z-50 hidden h-screen h-[100dvh] w-full flex-col overflow-hidden bg-black">
+        <div class="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-black px-4">
+            <div class="min-w-0 flex-1">
+                <h3 id="viewer-title" class="truncate text-sm font-bold text-white">-</h3>
+                <p id="viewer-meta" class="truncate text-xs text-slate-400">-</p>
             </div>
+            <button id="viewer-close" type="button" aria-label="Tutup preview"
+                class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-slate-300 transition hover:bg-white/20 hover:text-white active:scale-95">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5">
+                    <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                </svg>
+            </button>
+        </div>
 
-            <div id="viewer-stage" class="grid min-h-[260px] place-items-center bg-black p-3 sm:min-h-[420px] sm:p-5"></div>
+        <div id="viewer-stage" class="grid min-h-0 flex-1 place-items-center overflow-hidden bg-black"></div>
 
-            <div class="flex flex-col gap-3 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div class="flex w-full gap-2 sm:w-auto">
-                    <button id="viewer-copy" type="button"
-                        class="flex-1 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 sm:flex-none">
-                        Salin link
-                    </button>
-                    <a id="viewer-download" href="#" download
-                        class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-900/30 transition hover:bg-brand-700 sm:flex-none">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
-                        </svg>
-                        Download
-                    </a>
-                </div>
-            </div>
+        <div class="flex h-16 shrink-0 items-center justify-end gap-2 border-t border-white/10 bg-black px-4">
+            <button id="viewer-copy" type="button"
+                class="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10">
+                Salin link
+            </button>
+            <a id="viewer-download" href="#" download
+                class="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
+                </svg>
+                Download
+            </a>
         </div>
     </div>
 
-    <script src="/script.js?v=5" defer></script>
+    <script src="/script.js?v=6" defer></script>
 </body>
 </html>
