@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('ucd-form');
 const linkInput = $('link-input');
 const passInput = $('pass-input');
+const pasteBtn = $('paste-btn');
 const submitBtn = $('submit-btn');
 const submitLabel = $('submit-label');
 const alertBox = $('alert-box');
@@ -14,11 +15,24 @@ const resultTitle = $('result-title');
 const resultMeta = $('result-meta');
 const resultBody = $('result-body');
 const copyAllBtn = $('copy-all-btn');
-const sidebar = $('sidebar');
-const overlay = $('overlay');
-const mobileMenuBtn = $('mobile-menu-btn');
 
 let currentUrls = [];
+
+const ALERT_STYLES = {
+    error: 'border-red-200 bg-red-50 text-red-700',
+    success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    info: 'border-brand-200 bg-brand-50 text-brand-700'
+};
+
+const FILE_ICON = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-6 w-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-5Z" />
+    </svg>`;
+
+const DOWNLOAD_ICON = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
+    </svg>`;
 
 function formatSize(bytes) {
     const n = Number(bytes);
@@ -45,21 +59,17 @@ function escapeHtml(value) {
 
 function showAlert(message, type = 'error') {
     alertBox.textContent = message;
-    alertBox.className = `mt-5 rounded-xl border px-4 py-3 text-sm ${
-        type === 'success'
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-            : 'border-red-200 bg-red-50 text-red-700'
-    }`;
+    alertBox.className = `mt-4 rounded-2xl px-4 py-3 text-sm font-medium ${ALERT_STYLES[type] || ALERT_STYLES.error}`;
 }
 
 function hideAlert() {
     alertBox.textContent = '';
-    alertBox.className = 'mt-5 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700';
+    alertBox.className = 'mt-4 hidden rounded-2xl px-4 py-3 text-sm font-medium';
 }
 
 function setLoading(loading) {
     submitBtn.disabled = loading;
-    submitLabel.textContent = loading ? 'Memproses…' : 'Scrape sekarang';
+    submitLabel.textContent = loading ? 'Mengecek…' : 'Cek & Download';
     loadingState.classList.toggle('hidden', !loading);
     loadingState.classList.toggle('flex', loading);
 }
@@ -71,56 +81,57 @@ function formatBadge(format) {
 }
 
 function renderResult(data) {
-    resultTitle.textContent = data.title || data.pwdId || 'Hasil';
+    resultTitle.textContent = data.title || data.pwdId || 'File ditemukan';
+
     const meta = [`${data.count} file`, data.totalSizeText || formatSize(data.totalSize)];
-    meta.push(data.folder ? 'Folder share' : 'File share');
+    if (data.folder) meta.push('isi folder');
     if (data.passcodeUsed) meta.push('dengan password');
     resultMeta.textContent = meta.join(' · ');
 
     currentUrls = (data.files || []).filter((file) => file.url).map((file) => file.url);
     copyAllBtn.classList.toggle('hidden', currentUrls.length === 0);
 
-    const rows = (data.files || []).map((file) => {
-        const displayName = escapeHtml(file.baseName || file.name);
+    resultBody.innerHTML = (data.files || []).map((file) => {
+        const name = escapeHtml(file.baseName || file.name);
         const subPath = file.baseName && file.baseName !== file.name
             ? `<p class="mt-0.5 truncate text-xs text-slate-400">${escapeHtml(file.name)}</p>`
             : '';
+        const thumb = file.thumbnail
+            ? `<img data-thumb src="${escapeHtml(file.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+                  class="absolute inset-0 h-full w-full object-cover" />`
+            : '';
         const action = file.url
             ? `<a href="${escapeHtml(file.url)}" target="_blank" rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" /></svg>
+                  class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 active:scale-[.98] sm:w-auto sm:shrink-0">
+                  ${DOWNLOAD_ICON}
                   Download
                </a>`
-            : '<span class="text-xs text-slate-400">-</span>';
+            : `<span class="text-center text-xs font-medium text-slate-400 sm:w-24">Link tidak tersedia</span>`;
 
         return `
-            <tr class="border-t border-slate-100 first:border-t-0 hover:bg-slate-50/70">
-                <td class="w-12 px-4 py-3 text-center text-xs font-medium text-slate-400">${file.index}</td>
-                <td class="max-w-[320px] px-4 py-3">
-                    <p class="truncate text-sm font-medium text-slate-800">${displayName}</p>
-                    ${subPath}
-                </td>
-                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600">${escapeHtml(file.sizeText || formatSize(file.size))}</td>
-                <td class="px-4 py-3">
-                    <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">${escapeHtml(formatBadge(file.format))}</span>
-                </td>
-                <td class="px-4 py-3 text-right">${action}</td>
-            </tr>`;
+            <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div class="flex min-w-0 flex-1 items-start gap-3">
+                    <div class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
+                        <div class="absolute inset-0 grid place-items-center text-brand-500">${FILE_ICON}</div>
+                        ${thumb}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-bold text-slate-800">${name}</p>
+                        ${subPath}
+                        <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                            <span class="font-semibold text-slate-700">${escapeHtml(file.sizeText || formatSize(file.size))}</span>
+                            <span class="text-slate-300">•</span>
+                            <span class="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">${escapeHtml(formatBadge(file.format))}</span>
+                        </p>
+                    </div>
+                </div>
+                ${action}
+            </div>`;
     }).join('');
 
-    resultBody.innerHTML = `
-        <table class="w-full min-w-[640px] text-left">
-            <thead class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <tr>
-                    <th class="w-12 px-4 py-3 text-center">#</th>
-                    <th class="px-4 py-3">Nama file</th>
-                    <th class="px-4 py-3">Ukuran</th>
-                    <th class="px-4 py-3">Tipe</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-        </table>`;
+    resultBody.querySelectorAll('img[data-thumb]').forEach((img) => {
+        img.addEventListener('error', () => img.remove());
+    });
 
     resultCard.classList.remove('hidden');
     resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -174,13 +185,25 @@ form.addEventListener('submit', async (event) => {
         renderResult(data);
     } catch (error) {
         if (error?.name === 'AbortError') {
-            showAlert('Scrape terlalu lama. Coba lagi beberapa saat.');
+            showAlert('Proses terlalu lama. Coba lagi beberapa saat.');
         } else {
             showAlert(error?.message || 'Gagal menghubungi server.');
         }
     } finally {
         clearTimeout(timer);
         setLoading(false);
+    }
+});
+
+pasteBtn.addEventListener('click', async () => {
+    try {
+        const text = await navigator.clipboard.readText();
+        if (!text) return showAlert('Clipboard masih kosong.', 'info');
+        linkInput.value = text.trim();
+        hideAlert();
+        linkInput.focus();
+    } catch {
+        showAlert('Browser tidak mengizinkan akses clipboard. Tempel manual saja.', 'info');
     }
 });
 
@@ -202,19 +225,5 @@ document.querySelectorAll('[data-example]').forEach((button) => {
         passInput.value = '';
         hideAlert();
         linkInput.focus();
-    });
-});
-
-function toggleSidebar(open) {
-    sidebar.classList.toggle('-translate-x-full', !open);
-    sidebar.classList.toggle('translate-x-0', open);
-    overlay.classList.toggle('hidden', !open);
-}
-
-mobileMenuBtn.addEventListener('click', () => toggleSidebar(true));
-overlay.addEventListener('click', () => toggleSidebar(false));
-sidebar.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', () => {
-        if (window.innerWidth < 1024) toggleSidebar(false);
     });
 });
