@@ -181,10 +181,10 @@ function openViewer(file) {
 
     if (kind === 'video') {
         viewerStage.innerHTML = `
-            <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="max-h-[70vh] w-full rounded-xl bg-black"></video>`;
+            <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="h-full w-full object-contain"></video>`;
     } else if (kind === 'image') {
         viewerStage.innerHTML = `
-            <img src="${src}" alt="${escapeHtml(file.name)}" class="max-h-[70vh] max-w-full rounded-xl object-contain" />`;
+            <img src="${src}" alt="${escapeHtml(file.name)}" class="h-full w-full object-contain" />`;
     } else if (kind === 'audio') {
         const art = file.thumbnail
             ? `<img src="${escapeHtml(file.thumbnail)}" alt="" class="mb-4 h-28 w-28 rounded-2xl object-cover shadow-lg" />`
@@ -207,6 +207,7 @@ function openViewer(file) {
     viewerModal.classList.add('flex');
     document.body.classList.add('overflow-hidden');
     viewerClose.focus();
+    if (viewerModal.requestFullscreen) viewerModal.requestFullscreen().catch(() => {});
 
     const media = kind === 'video'
         ? $('viewer-video')
@@ -227,6 +228,9 @@ function closeViewer() {
         } catch {}
     });
     viewerStage.innerHTML = '';
+    if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+    }
     viewerModal.classList.add('hidden');
     viewerModal.classList.remove('flex');
     document.body.classList.remove('overflow-hidden');
