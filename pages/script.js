@@ -42,9 +42,6 @@ const DOWNLOAD_ICON = `
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
     </svg>`;
 
-const PLAY_ICON = `
-    <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M8 5v14l11-7z" /></svg>`;
-
 function formatSize(bytes) {
     const n = Number(bytes);
     if (!Number.isFinite(n) || n <= 0) return '-';
@@ -121,20 +118,6 @@ function renderResult(data) {
             ? `<img data-thumb src="${escapeHtml(file.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer"
                   class="absolute inset-0 h-full w-full object-cover" />`
             : '';
-        const kind = mediaKind(file);
-        const actionLabel = kind === 'video' ? 'Tonton' : kind === 'file' ? 'Buka' : 'Lihat';
-        const action = file.url
-            ? `<span class="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:hidden">Aksi</span>
-                  <span class="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20">
-                      ${PLAY_ICON}
-                      ${actionLabel}
-                  </span>
-              </span>`
-            : `<span class="flex w-full flex-col items-stretch gap-1 sm:w-24 sm:items-end">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:hidden">Aksi</span>
-                  <span class="text-center text-xs font-medium text-slate-400">Link tidak tersedia</span>
-              </span>`;
 
         return `
             <button type="button" data-preview="${i}" class="flex w-full flex-col gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:flex-row sm:items-center">
@@ -155,7 +138,6 @@ function renderResult(data) {
                         </span>
                     </span>
                 </span>
-                ${action}
             </button>`;
     }).join('');
 
@@ -199,14 +181,7 @@ function openViewer(file) {
 
     if (kind === 'video') {
         viewerStage.innerHTML = `
-            <div class="relative w-full">
-                <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="max-h-[70vh] w-full rounded-xl bg-black"></video>
-                <button id="viewer-play" type="button" class="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/35">
-                    <span class="grid h-16 w-16 place-items-center rounded-full bg-white/95 text-brand-600 shadow-xl">
-                        <svg viewBox="0 0 24 24" fill="currentColor" class="ml-1 h-7 w-7"><path d="M8 5v14l11-7z" /></svg>
-                    </span>
-                </button>
-            </div>`;
+            <video id="viewer-video" controls playsinline preload="auto"${poster} src="${src}" class="max-h-[70vh] w-full rounded-xl bg-black"></video>`;
     } else if (kind === 'image') {
         viewerStage.innerHTML = `
             <img src="${src}" alt="${escapeHtml(file.name)}" class="max-h-[70vh] max-w-full rounded-xl object-contain" />`;
@@ -238,28 +213,8 @@ function openViewer(file) {
         : kind === 'audio' ? $('viewer-audio') : null;
 
     if (media) {
-        const playOverlay = kind === 'video' ? $('viewer-play') : null;
-        const tryPlay = () => {
-            const attempt = media.play();
-            if (attempt && typeof attempt.then === 'function') {
-                attempt.then(() => {
-                    if (playOverlay) playOverlay.classList.add('hidden');
-                }).catch(() => {
-                    if (playOverlay) playOverlay.classList.remove('hidden');
-                });
-            } else if (playOverlay) {
-                playOverlay.classList.add('hidden');
-            }
-        };
-        if (playOverlay) {
-            playOverlay.addEventListener('click', tryPlay);
-            media.addEventListener('playing', () => playOverlay.classList.add('hidden'));
-            media.addEventListener('pause', () => {
-                if (!media.ended) playOverlay.classList.remove('hidden');
-            });
-        }
         media.load?.();
-        tryPlay();
+        media.play().catch(() => {});
     }
 }
 
