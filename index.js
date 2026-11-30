@@ -12,7 +12,11 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static(PAGES_DIR, {
     index: 'index.html',
-    maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0
+    setHeaders(res, filePath) {
+        if (filePath.endsWith('.html') || filePath.endsWith('.js')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+    }
 }));
 
 app.get('/api/health', (req, res) => {
